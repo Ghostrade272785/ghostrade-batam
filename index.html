@@ -1,0 +1,980 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>?? GHOSTRADE BATAM - Bitcoin Live Trading Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f1419 0%, #1a1f2e 100%);
+            color: #e0e0e0;
+        }
+
+        .header {
+            background: linear-gradient(90deg, #1a1f2e 0%, #252d3d 100%);
+            padding: 20px 30px;
+            border-bottom: 4px solid #00d4ff;
+            box-shadow: 0 0 30px rgba(0, 212, 255, 0.3);
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 15px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .brand-logo {
+            font-size: 32px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #00d4ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .brand-name {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand-main {
+            font-size: 22px;
+            font-weight: bold;
+            color: #00d4ff;
+            letter-spacing: 2px;
+        }
+
+        .brand-sub {
+            font-size: 11px;
+            color: #a0a0a0;
+            margin-top: 2px;
+        }
+
+        .header-info {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .info-box {
+            background: rgba(0, 212, 255, 0.1);
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: 1px solid #00d4ff;
+            text-align: center;
+        }
+
+        .time-display {
+            font-size: 14px;
+            color: #00ff88;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+
+        .time-label {
+            font-size: 10px;
+            color: #a0a0a0;
+            margin-top: 3px;
+        }
+
+        .price-display {
+            font-size: 26px;
+            color: #00ff88;
+            font-weight: bold;
+            font-family: 'Courier New', monospace;
+        }
+
+        .price-change {
+            font-size: 12px;
+            margin-top: 3px;
+        }
+
+        .price-change.up {
+            color: #00ff88;
+        }
+
+        .price-change.down {
+            color: #ff6464;
+        }
+
+        .session-box {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.15), rgba(0, 212, 255, 0.1));
+            border: 2px solid #00ff88;
+            padding: 12px 20px;
+            border-radius: 8px;
+            text-align: center;
+            animation: pulse-border 2s infinite;
+        }
+
+        @keyframes pulse-border {
+            0%, 100% { border-color: #00ff88; }
+            50% { border-color: #00d4ff; }
+        }
+
+        .header-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #2a3545;
+        }
+
+        .stat-item {
+            background: rgba(0, 212, 255, 0.05);
+            padding: 10px 12px;
+            border-radius: 6px;
+            border-left: 3px solid #00d4ff;
+        }
+
+        .stat-label {
+            font-size: 9px;
+            color: #a0a0a0;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .stat-value {
+            font-size: 14px;
+            font-weight: bold;
+            color: #00ff88;
+            margin-top: 4px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            background: #1a1f2e;
+            padding: 15px 20px;
+            border-bottom: 2px solid #2a3545;
+            overflow-x: auto;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            padding: 10px 18px;
+            background: transparent;
+            border: 2px solid transparent;
+            color: #a0a0a0;
+            cursor: pointer;
+            border-radius: 6px;
+            transition: all 0.3s;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            border-color: #00d4ff;
+            color: #00d4ff;
+        }
+
+        .tab-btn.active {
+            border-color: #00ff88;
+            color: #00ff88;
+            background: rgba(0, 255, 136, 0.1);
+            box-shadow: 0 0 15px rgba(0, 255, 136, 0.3);
+        }
+
+        .tab-btn.sell {
+            border-color: #ff6464;
+            color: #ff6464;
+        }
+
+        .tab-btn.sell.active {
+            border-color: #ff6464;
+            color: #ff6464;
+            background: rgba(255, 100, 100, 0.1);
+            box-shadow: 0 0 15px rgba(255, 100, 100, 0.3);
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            padding: 20px;
+            min-height: calc(100vh - 280px);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: linear-gradient(135deg, #1a1f2e 0%, #242b38 100%);
+            border: 2px solid #2a3845;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 25px rgba(0, 0, 0, 0.4);
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            border-color: #00d4ff;
+            box-shadow: 0 8px 35px rgba(0, 212, 255, 0.3);
+        }
+
+        .card.sell {
+            border-color: #ff6464;
+        }
+
+        .card.sell:hover {
+            border-color: #ff3232;
+            box-shadow: 0 8px 35px rgba(255, 100, 100, 0.3);
+        }
+
+        .card-title {
+            font-size: 13px;
+            font-weight: bold;
+            color: #00d4ff;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        .card.sell .card-title {
+            color: #ff6464;
+        }
+
+        .card-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #00ff88;
+            margin: 10px 0;
+            font-family: 'Courier New', monospace;
+        }
+
+        .card.sell .card-value {
+            color: #ff6464;
+        }
+
+        .signal-box-buy {
+            background: linear-gradient(135deg, rgba(0, 255, 136, 0.2), rgba(0, 212, 255, 0.1));
+            border: 3px solid #00ff88;
+            padding: 18px;
+            border-radius: 10px;
+            margin: 15px 0;
+            animation: pulse-buy 0.8s infinite;
+            text-align: center;
+        }
+
+        .signal-box-sell {
+            background: linear-gradient(135deg, rgba(255, 100, 100, 0.2), rgba(255, 50, 50, 0.1));
+            border: 3px solid #ff6464;
+            padding: 18px;
+            border-radius: 10px;
+            margin: 15px 0;
+            animation: pulse-sell 0.8s infinite;
+            text-align: center;
+        }
+
+        @keyframes pulse-buy {
+            0%, 100% { box-shadow: 0 0 20px rgba(0, 255, 136, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(0, 255, 136, 0.8); }
+        }
+
+        @keyframes pulse-sell {
+            0%, 100% { box-shadow: 0 0 20px rgba(255, 100, 100, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(255, 100, 100, 0.8); }
+        }
+
+        .signal-text {
+            color: #00ff88;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .signal-text.sell {
+            color: #ff6464;
+        }
+
+        .signal-reason {
+            color: #b0b0b0;
+            font-size: 12px;
+            margin-top: 8px;
+        }
+
+        .alert-box {
+            background: rgba(0, 255, 136, 0.1);
+            border-left: 4px solid #00ff88;
+            padding: 12px;
+            border-radius: 6px;
+            margin: 10px 0;
+            font-size: 12px;
+            color: #b0b0b0;
+        }
+
+        .alert-box.warning {
+            background: rgba(255, 180, 0, 0.1);
+            border-left-color: #ffaa00;
+            color: #ffaa00;
+        }
+
+        .alert-box.danger {
+            background: rgba(255, 100, 100, 0.1);
+            border-left-color: #ff6464;
+            color: #ff6464;
+        }
+
+        .alert-box.success {
+            background: rgba(0, 255, 136, 0.1);
+            border-left-color: #00ff88;
+            color: #00ff88;
+        }
+
+        table {
+            width: 100%;
+n            font-size: 11px;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th, td {
+            padding: 8px;
+            text-align: left;
+            border-bottom: 1px solid #2a3845;
+        }
+
+        th {
+            background: rgba(0, 212, 255, 0.1);
+            color: #00d4ff;
+            font-weight: bold;
+        }
+
+        tr:hover {
+            background: rgba(0, 212, 255, 0.05);
+        }
+
+        .score-bar {
+            width: 100%;
+            height: 30px;
+            background: #0a0f14;
+            border-radius: 15px;
+            margin: 15px 0;
+            overflow: hidden;
+            border: 1px solid #2a3845;
+        }
+
+        .score-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff3232, #ffaa00, #00ff88);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #000;
+            font-weight: bold;
+            font-size: 12px;
+            transition: width 0.5s;
+        }
+
+        .score-fill.sell {
+            background: linear-gradient(90deg, #00ff88, #ffaa00, #ff3232);
+        }
+
+        .footer {
+            background: #1a1f2e;
+            padding: 15px 20px;
+            border-top: 2px solid #2a3545;
+            text-align: center;
+            font-size: 11px;
+            color: #707070;
+        }
+
+        .full-width {
+            grid-column: 1 / -1;
+        }
+
+        .loading {
+            display: inline-block;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0 deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        @media (max-width: 768px) {
+            .header-top {
+                flex-direction: column;
+            }
+
+            .container {
+                grid-template-columns: 1fr;
+            }
+
+            .brand-main {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-top">
+            <div class="brand">
+                <div class="brand-logo">??</div>
+                <div class="brand-name">
+                    <div class="brand-main">GHOSTRADE BATAM</div>
+                    <div class="brand-sub">Bitcoin Live Trading Dashboard</div>
+                </div>
+            </div>
+            <div class="header-info">
+                <div class="info-box">
+                    <div class="time-label">WAKTU INDONESIA</div>
+                    <div class="time-display" id="currentTime">--:--:-- WIB</div>
+                    <div class="time-label" id="dateDisplay">--/--/----</div>
+                </div>
+                <div class="info-box">
+                    <div class="time-label">BTC PRICE</div>
+                    <div class="price-display" id="btcPrice">$0.00 <span class="loading">?</span></div>
+                    <div class="price-change" id="priceChange">Loading...</div>
+                </div>
+                <div class="session-box">
+                    <div class="time-label">?? ACTIVE SESSION</div>
+                    <div id="sessionInfo" style="color: #00ff88; font-weight: bold; margin-top: 5px;">Loading...</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="header-stats">
+            <div class="stat-item">
+                <div class="stat-label">?? BUY Signal</div>
+                <div class="stat-value" id="buySignalStrength">-- %</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">?? SELL Signal</div>
+                <div class="stat-value" id="sellSignalStrength">-- %</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">?? 24h High</div>
+                <div class="stat-value" id="high24h">-</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">?? 24h Low</div>
+                <div class="stat-value" id="low24h">-</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">?? Volume</div>
+                <div class="stat-value" id="volume24h">-</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-label">?? R/R</div>
+                <div class="stat-value" id="riskReward">0.0</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="switchTab('buy-signal', this)">?? BUY SIGNAL</button>
+        <button class="tab-btn sell" onclick="switchTab('sell-signal', this)">?? SELL SIGNAL</button>
+        <button class="tab-btn" onclick="switchTab('market-data', this)">?? MARKET DATA</button>
+        <button class="tab-btn" onclick="switchTab('indicators', this)">?? INDICATORS</button>
+    </div>
+
+    <div class="container">
+        <!-- BUY SIGNAL TAB -->
+        <div class="tab-content active" id="buy-signal">
+            <div class="card full-width">
+                <div class="card-title">?? SINYAL BELI - LONG ENTRY</div>
+                <div id="buySignalContainer">
+                    <div class="alert-box warning">? Mengumpulkan data real-time dari API...</div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">? BUY CONFIDENCE LEVEL</div>
+                <div class="card-value" id="buyConfidenceScore">0%</div>
+                <div class="score-bar">
+                    <div class="score-fill" id="buyConfidenceFill" style="width: 0%;">0%</div>
+                </div>
+                <div style="font-size: 11px; color: #a0a0a0; margin-top: 10px; line-height: 1.6;">
+                    <p>?? 0-30%: HOLD</p>
+                    <p>?? 30-50%: CAUTION</p>
+                    <p>?? 50-70%: GOOD</p>
+                    <p>???? 70-100%: STRONG</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">?? ENTRY TARGETS</div>
+                <table>
+                    <tr>
+                        <th>Level</th>
+                        <th>Price</th>
+                    </tr>
+                    <tr>
+                        <td>?? Stop Loss</td>
+                        <td id="buyStopLoss">-</td>
+                    </tr>
+                    <tr>
+                        <td>?? TP 1 (50%)</td>
+                        <td id="buyTp1">-</td>
+                    </tr>
+                    <tr>
+                        <td>???? TP 2 (100%)</td>
+                        <td id="buyTp2">-</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="card">
+                <div class="card-title">?? CURRENT PRICE</div>
+                <div class="card-value" id="currentPrice">$0.00</div>
+                <div style="font-size: 12px; color: #b0b0b0; margin-top: 10px;">
+                    <p><strong>Position:</strong> <span id="buyPricePosition">-</span></p>
+                    <p><strong>Status:</strong> <span id="buyPriceStatus">-</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SELL SIGNAL TAB -->
+        <div class="tab-content" id="sell-signal">
+            <div class="card full-width sell">
+                <div class="card-title">?? SINYAL JUAL - SHORT ENTRY</div>
+                <div id="sellSignalContainer">
+                    <div class="alert-box danger">? Mengumpulkan data real-time dari API...</div>
+                </div>
+            </div>
+
+            <div class="card sell">
+                <div class="card-title">?? SELL CONFIDENCE LEVEL</div>
+                <div class="card-value" id="sellConfidenceScore">0%</div>
+                <div class="score-bar">
+                    <div class="score-fill sell" id="sellConfidenceFill" style="width: 0%;">0%</div>
+                </div>
+                <div style="font-size: 11px; color: #a0a0a0; margin-top: 10px; line-height: 1.6;">
+                    <p>?? 0-30%: HOLD</p>
+                    <p>?? 30-50%: CAUTION</p>
+                    <p>?? 50-70%: GOOD</p>
+                    <p>???? 70-100%: STRONG</p>
+                </div>
+            </div>
+
+            <div class="card sell">
+                <div class="card-title">?? EXIT TARGETS (SHORT)</div>
+                <table>
+                    <tr>
+                        <th>Level</th>
+                        <th>Price</th>
+                    </tr>
+                    <tr>
+                        <td>?? Stop Loss</td>
+                        <td id="sellStopLoss">-</td>
+                    </tr>
+                    <tr>
+                        <td>?? TP 1 (50%)</td>
+                        <td id="sellTp1">-</td>
+                    </tr>
+                    <tr>
+                        <td>???? TP 2 (100%)</td>
+                        <td id="sellTp2">-</td>
+                    </tr>
+                </table>
+            </div>
+
+            <div class="card sell">
+                <div class="card-title">?? CURRENT PRICE</div>
+                <div class="card-value" id="sellCurrentPrice">$0.00</div>
+                <div style="font-size: 12px; color: #b0b0b0; margin-top: 10px;">
+                    <p><strong>Position:</strong> <span id="sellPricePosition">-</span></p>
+                    <p><strong>Status:</strong> <span id="sellPriceStatus">-</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- MARKET DATA TAB -->
+        <div class="tab-content" id="market-data">
+            <div class="card">
+                <div class="card-title">?? PRICE ACTION</div>
+                <div style="font-size: 12px; color: #b0b0b0; line-height: 1.8;">
+                    <p><strong>Current:</strong> <span id="marketPrice">-</span></p>
+                    <p><strong>24h High:</strong> <span id="marketHigh">-</span></p>
+                    <p><strong>24h Low:</strong> <span id="marketLow">-</span></p>
+                    <p><strong>Volume:</strong> <span id="marketVolume">-</span></p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">?? TREND STATUS</div>
+                <div style="font-size: 12px; line-height: 1.8; color: #b0b0b0;">
+                    <p><strong>1H Trend:</strong> <span id="trend1h">-</span></p>
+                    <p><strong>4H Trend:</strong> <span id="trend4h">-</span></p>
+                    <p><strong>Daily:</strong> <span id="trendDaily">-</span></p>
+                </div>
+            </div>
+
+            <div class="card full-width">
+                <div class="card-title">?? API STATUS</div>
+                <table>
+                    <tr>
+                        <th>Source</th>
+                        <th>Status</th>
+                    </tr>
+                    <tr>
+                        <td>CoinGecko API</td>
+                        <td id="geckoStatus">?? Loading</td>
+                    </tr>
+                    <tr>
+                        <td>Binance API</td>
+                        <td id="binanceStatus">?? Loading</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+
+        <!-- INDICATORS TAB -->
+        <div class="tab-content" id="indicators">
+            <div class="card">
+                <div class="card-title">?? FUNDING RATE</div>
+                <div class="card-value" id="fundingRate">0.00%</div>
+                <div style="font-size: 11px; color: #a0a0a0; margin-top: 10px;">
+                    <p id="fundingStatus">Analyzing...</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">?? OPEN INTEREST</div>
+                <div style="font-size: 12px; color: #b0b0b0;">
+                    <p><strong>Trend:</strong> <span id="oiTrend">-</span></p>
+                    <p id="oiSignal">Analyzing...</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">?? LONG/SHORT RATIO</div>
+                <div class="card-value" id="lsRatio">0.0</div>
+                <div style="font-size: 11px; color: #a0a0a0; margin-top: 10px;">
+                    Ratio > 1.5 = Squeeze Risk
+                </div>
+            </div>
+
+            <div class="card full-width">
+                <div class="card-title">? 3-CONFIRMATION CHECKLIST</div>
+                <table>
+                    <tr>
+                        <th>Confirmation</th>
+                        <th>BUY</th>
+                        <th>SELL</th>
+                    </tr>
+                    <tr>
+                        <td>1?? Liquidity</td>
+                        <td id="buyConfirm1">-</td>
+                        <td id="sellConfirm1">-</td>
+                    </tr>
+                    <tr>
+                        <td>2?? Order Flow</td>
+                        <td id="buyConfirm2">-</td>
+                        <td id="sellConfirm2">-</td>
+                    </tr>
+                    <tr>
+                        <td>3?? Derivatives</td>
+                        <td id="buyConfirm3">-</td>
+                        <td id="sellConfirm3">-</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        ?? GHOSTRADE BATAM | BUY & SELL SIGNALS | Auto-Update 10 Detik | Last: <span id="lastUpdate">00:00:00 WIB</span>
+    </div>
+
+    <script>
+        let btcCurrentPrice = 0;
+
+        function updateTime() {
+            const now = new Date();
+            const options = {
+                timeZone: 'Asia/Jakarta',
+                year: 'numeric',
+                month: '2-digit',
+                day: '2-digit',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: false
+            };
+            const formatter = new Intl.DateTimeFormat('en-US', options);
+            const formatted = formatter.format(now);
+            const [date, time] = formatted.split(' ');
+            
+            document.getElementById('currentTime').textContent = time + ' WIB';
+            document.getElementById('dateDisplay').textContent = date;
+            document.getElementById('lastUpdate').textContent = time + ' WIB';
+            updateSessionInfo();
+        }
+
+        function updateSessionInfo() {
+            const now = new Date();
+            const utcHours = now.getUTCHours();
+            const wibHours = (utcHours + 7) % 24;
+            
+            let session = '';
+            if (wibHours >= 6 && wibHours < 14) {
+                session = '?? ASIA (06:00-14:00)';
+            } else if (wibHours >= 14 && wibHours < 22) {
+                session = '?? LONDON (14:00-22:00)';
+            } else {
+                session = '?? NEW YORK (20:00-05:00)';
+            }
+            document.getElementById('sessionInfo').textContent = session;
+        }
+
+        async function fetchBTCData() {
+            try {
+                const response = await axios.get('https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd&include_market_cap=true&include_24hr_vol=true&include_24hr_change=true&include_high_low_24h=true');
+                
+                const data = response.data.bitcoin;
+                btcCurrentPrice = data.usd;
+
+                document.getElementById('btcPrice').textContent = '$' + btcCurrentPrice.toLocaleString('en-US', {minimumFractionDigits: 2});
+                document.getElementById('currentPrice').textContent = '$' + btcCurrentPrice.toLocaleString('en-US', {minimumFractionDigits: 2}');
+                document.getElementById('sellCurrentPrice').textContent = '$' + btcCurrentPrice.toLocaleString('en-US', {minimumFractionDigits: 2}');
+                document.getElementById('marketPrice').textContent = '$' + btcCurrentPrice.toLocaleString('en-US', {minimumFractionDigits: 2}');
+
+                const change24h = data.usd_24h_change || 0;
+                const priceChangeEl = document.getElementById('priceChange');
+                priceChangeEl.textContent = (change24h > 0 ? '? +' : '? ') + change24h.toFixed(2) + '%';
+                priceChangeEl.className = 'price-change ' + (change24h > 0 ? 'up' : 'down');
+
+                const high24h = data.high_24h || btcCurrentPrice * 1.02;
+                const low24h = data.low_24h || btcCurrentPrice * 0.98;
+                
+                document.getElementById('high24h').textContent = '$' + high24h.toLocaleString('en-US', {minimumFractionDigits: 0});
+                document.getElementById('low24h').textContent = '$' + low24h.toLocaleString('en-US', {minimumFractionDigits: 0});
+                document.getElementById('marketHigh').textContent = '$' + high24h.toLocaleString('en-US', {minimumFractionDigits: 0});
+                document.getElementById('marketLow').textContent = '$' + low24h.toLocaleString('en-US', {minimumFractionDigits: 0});
+
+                const volume = data.usd_24h_vol || 0;
+                document.getElementById('volume24h').textContent = '$' + (volume / 1e9).toFixed(2) + 'B';
+                document.getElementById('marketVolume').textContent = '$' + (volume / 1e9).toFixed(2) + 'B';
+
+                generateSignals(btcCurrentPrice, change24h, high24h, low24h);
+                document.getElementById('geckoStatus').textContent = '? Live';
+                
+            } catch (error) {
+                console.error('Error fetching BTC data:', error);
+                document.getElementById('geckoStatus').textContent = '? Error';
+            }
+        }
+
+        function generateSignals(price, change24h, high24h, low24h) {
+            let buyScore = 50;
+            let buyReasons = [];
+            let buyWarnings = [];
+
+            if (change24h < -5) {
+                buyScore += 20;
+                buyReasons.push('?? Big drop 24h = potential reversal');
+            } else if (change24h > 5) {
+                buyScore -= 15;
+                buyWarnings.push('?? Already pumped 24h');
+            }
+
+            const range = ((high24h - low24h) / low24h) * 100;
+            if (range > 4) {
+                buyScore += 15;
+                buyReasons.push('?? Good volatility');
+            }
+
+            const position = ((price - low24h) / (high24h - low24h)) * 100;
+            if (position < 30) {
+                buyScore += 25;
+                buyReasons.push('?? Price near low = good entry');
+            } else if (position > 70) {
+                buyScore -= 20;
+                buyWarnings.push('?? Price near high');
+            }
+
+            buyScore = Math.min(100, Math.max(0, buyScore));
+
+            let sellScore = 50;
+            let sellReasons = [];
+            let sellWarnings = [];
+
+            if (change24h > 5) {
+                sellScore += 20;
+                sellReasons.push('?? Big rise 24h = potential pullback');
+            } else if (change24h < -5) {
+                sellScore -= 15;
+                sellWarnings.push('?? Already dropped 24h');
+            }
+
+            if (!(range > 4)) {
+                sellScore -= 15;
+                sellWarnings.push('?? Low volatility');
+            }
+
+            if (position > 70) {
+                sellScore += 25;
+                sellReasons.push('?? Price near high = good short');
+            } else if (position < 30) {
+                sellScore -= 20;
+                sellWarnings.push('?? Price near low');
+            }
+
+            sellScore = Math.min(100, Math.max(0, sellScore));
+
+            document.getElementById('buySignalStrength').textContent = buyScore + '%';
+            document.getElementById('buyConfidenceScore').textContent = buyScore + '%';
+            document.getElementById('buyConfidenceFill').style.width = buyScore + '%';
+
+            const buySupport = low24h * 0.98;
+            const buyTp1 = price * 1.015;
+            const buyTp2 = price * 1.035;
+
+            document.getElementById('buyStopLoss').textContent = '$' + buySupport.toLocaleString('en-US', {minimumFractionDigits: 0});
+            document.getElementById('buyTp1').textContent = '$' + buyTp1.toLocaleString('en-US', {minimumFractionDigits: 0});
+            document.getElementById('buyTp2').textContent = '$' + buyTp2.toLocaleString('en-US', {minimumFractionDigits: 0});
+
+            const buyPosition = ((price - low24h) / (high24h - low24h)) * 100;
+            document.getElementById('buyPricePosition').textContent = buyPosition.toFixed(1) + '%';
+            document.getElementById('buyPriceStatus').textContent = buyPosition < 30 ? '? Good Entry Zone' : buyPosition > 70 ? '?? Near High' : '? Neutral';
+
+            document.getElementById('sellSignalStrength').textContent = sellScore + '%';
+            document.getElementById('sellConfidenceScore').textContent = sellScore + '%';
+            document.getElementById('sellConfidenceFill').style.width = sellScore + '%';
+
+            const sellResistance = high24h * 1.02;
+            const sellTp1 = price * 0.985;
+            const sellTp2 = price * 0.965;
+
+            document.getElementById('sellStopLoss').textContent = '$' + sellResistance.toLocaleString('en-US', {minimumFractionDigits: 0});
+            document.getElementById('sellTp1').textContent = '$' + sellTp1.toLocaleString('en-US', {minimumFractionDigits: 0});
+            document.getElementById('sellTp2').textContent = '$' + sellTp2.toLocaleString('en-US', {minimumFractionDigits: 0});
+
+            const sellPosition = ((price - low24h) / (high24h - low24h)) * 100;
+            document.getElementById('sellPricePosition').textContent = sellPosition.toFixed(1) + '%';
+            document.getElementById('sellPriceStatus').textContent = sellPosition > 70 ? '? Good Short Zone' : sellPosition < 30 ? '?? Near Low' : '? Neutral';
+
+            const riskAmount = price - buySupport;
+            const rewardAmount = buyTp2 - price;
+            const rrRatio = rewardAmount / riskAmount;
+            document.getElementById('riskReward').textContent = rrRatio.toFixed(2) + ':1';
+
+            let buySignalHTML = '';
+            if (buyScore >= 70) {
+                buySignalHTML += '<div class="signal-box-buy"><div class="signal-text">???? STRONG BUY - MASUK SEKARANG!</div><div class="signal-reason">Confidence: ' + buyScore + '% | Price: $' + price.toLocaleString('en-US', {minimumFractionDigits: 0}) + '</div></div>';
+            } else if (buyScore >= 50) {
+                buySignalHTML += '<div class="signal-box-buy"><div class="signal-text">?? GOOD BUY SIGNAL</div><div class="signal-reason">Confidence: ' + buyScore + '%</div></div>';
+            } else {
+                buySignalHTML += '<div class="alert-box warning">?? WEAK BUY - Tunggu sinyal lebih baik (' + buyScore + '%)</div>';
+            }
+
+            buySignalHTML += '<div style="margin-top: 15px;"><strong>? Alasan BELI:</strong>';
+            buyReasons.forEach(r => buySignalHTML += '<div class="alert-box success">' + r + '</div>');
+            buySignalHTML += '</div>';
+
+            if (buyWarnings.length > 0) {
+                buySignalHTML += '<div style="margin-top: 15px;"><strong>?? Peringatan:</strong>';
+                buyWarnings.forEach(w => buySignalHTML += '<div class="alert-box warning">' + w + '</div>');
+                buySignalHTML += '</div>';
+            }
+
+            document.getElementById('buySignalContainer').innerHTML = buySignalHTML;
+
+            let sellSignalHTML = '';
+            if (sellScore >= 70) {
+                sellSignalHTML += '<div class="signal-box-sell"><div class="signal-text sell">???? STRONG SELL - SHORT SEKARANG!</div><div class="signal-reason">Confidence: ' + sellScore + '% | Price: $' + price.toLocaleString('en-US', {minimumFractionDigits: 0}) + '</div></div>';
+            } else if (sellScore >= 50) {
+                sellSignalHTML += '<div class="signal-box-sell"><div class="signal-text sell">?? GOOD SELL SIGNAL</div><div class="signal-reason">Confidence: ' + sellScore + '%</div></div>';
+            } else {
+                sellSignalHTML += '<div class="alert-box danger">?? WEAK SELL - Tunggu sinyal lebih baik (' + sellScore + '%)</div>';
+            }
+
+            sellSignalHTML += '<div style="margin-top: 15px;"><strong>? Alasan JUAL:</strong>';
+            sellReasons.forEach(r => sellSignalHTML += '<div class="alert-box danger">' + r + '</div>');
+            sellSignalHTML += '</div>';
+
+            if (sellWarnings.length > 0) {
+                sellSignalHTML += '<div style="margin-top: 15px;"><strong>?? Peringatan:</strong>';
+                sellWarnings.forEach(w => sellSignalHTML += '<div class="alert-box warning">' + w + '</div>');
+                sellSignalHTML += '</div>';
+            }
+
+            document.getElementById('sellSignalContainer').innerHTML = sellSignalHTML;
+
+            const liquidity = range > 3 ? '?' : '?';
+            const buyOrderflow = position < 30 ? '?' : '?';
+            const sellOrderflow = position > 70 ? '?' : '?';
+            const derivatives = buyScore > 50 ? '?' : '?';
+            const derivativesSell = sellScore > 50 ? '?' : '?';
+
+            document.getElementById('buyConfirm1').textContent = liquidity;
+            document.getElementById('buyConfirm2').textContent = buyOrderflow;
+            document.getElementById('buyConfirm3').textContent = derivatives;
+
+            document.getElementById('sellConfirm1').textContent = liquidity;
+            document.getElementById('sellConfirm2').textContent = sellOrderflow;
+            document.getElementById('sellConfirm3').textContent = derivativesSell;
+        }
+
+        async function fetchBinanceData() {
+            try {
+                const response = await axios.get('https://api.binance.com/api/v3/klines', {
+                    params: { symbol: 'BTCUSDT', interval: '1h', limit: 5 }
+                });
+
+                const latestCandle = response.data[response.data.length - 1];
+                const close = parseFloat(latestCandle[4]);
+                const open = parseFloat(latestCandle[1]);
+                const trend = close > open ? '?? Bullish' : '?? Bearish';
+
+                document.getElementById('trend1h').textContent = trend;
+                document.getElementById('binanceStatus').textContent = '? Live';
+
+            } catch (error) {
+                console.error('Binance error:', error);
+                document.getElementById('binanceStatus').textContent = '? Error';
+            }
+        }
+
+        function switchTab(tabName, button) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.getElementById(tabName).classList.add('active');
+            button.classList.add('active');
+        }
+
+        function initialize() {
+            updateTime();
+            fetchBTCData();
+            fetchBinanceData();
+
+            setInterval(updateTime, 1000);
+            setInterval(fetchBTCData, 10000);
+            setInterval(fetchBinanceData, 10000);
+        }
+
+        window.addEventListener('load', initialize);
+    </script>
+</body>
+</html>
